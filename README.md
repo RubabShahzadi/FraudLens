@@ -9,13 +9,19 @@ Can graph-derived review relationship features improve suspicious-review detecti
 
 ## Dataset
 
+FraudLens uses the YelpChi benchmark dataset.
+
 - 45,954 review instances
 - 32 original numerical features
 - 6,677 positive labels (14.53%)
 - 39,277 negative labels (85.47%)
-- Three relationship networks: RUR, RTR, and RSR.
+- Three relationship networks: RUR, RTR, and RSR
 
 The dataset contains numerical features and graph relationships, but no raw review text. Labels are benchmark-provided suspicious-review labels, not independently verified real-world fraud.
+
+**Data source:** [YelpChi dataset mirror](https://huggingface.co/datasets/Angelovevil/FraudYelp)
+
+The dataset is not included in this repository. Place the extracted `YelpChi.mat` file in `data/raw/`.
 
 ## Methodology
 
@@ -41,6 +47,7 @@ This produces 108 graph-derived features. The combined representation contains 1
 - Relation-wise ablation (RUR, RTR, RSR)
 - Five-seed robustness evaluation
 - Train-neighbor-only graph feature evaluation
+- Prediction-level error analysis
 
 ## Key Experimental Results
 
@@ -56,17 +63,38 @@ Mean XGBoost performance across five stratified train-test splits in the train-n
 
 Combined features achieved stronger mean performance across all reported metrics.
 
+## Error Analysis
+
+Prediction-level error analysis was conducted for the Combined XGBoost model across the same five train-neighbor-only splits.
+
+| Prediction Type | Total Count |
+|---|---:|
+| True Negatives | 35,909 |
+| False Positives | 3,371 |
+| False Negatives | 806 |
+| True Positives | 5,869 |
+
+False positives accounted for approximately 80.7% of recorded errors, indicating that improving precision while retaining recall is an important direction for further investigation.
+
+These are aggregated predictions across five overlapping test splits, not unique observations.
+
+Detailed predictions, per-seed summaries, and confusion matrices are available in the `reports/` directory.
+
 ## Evaluation Protocol
 
 Five stratified 80/20 splits are used with random seeds 21, 42, 63, 84, and 105.
 
 In the train-neighbor-only protocol, neighbor aggregation uses training nodes as the neighbor pool. Test nodes can use their observed connections to training nodes. The full relationship graph is assumed to be observed; therefore, this is not a strictly inductive evaluation.
 
+The classification threshold is fixed at 0.5. No test-set threshold optimization is performed.
+
 ## Repository Structure
 
-- `src/` — Data loading, feature engineering, and experiments.
-- `reports/` — Experimental results in CSV format.
+- `src/` — Data loading, feature engineering, and experiment scripts.
+- `reports/` — Experimental results, error-analysis outputs, and research summary.
 - `data/` — Local dataset files (not tracked by Git).
+
+For a detailed account of the methodology, experiments, findings, and limitations, see [`reports/research_summary.md`](reports/research_summary.md).
 
 ## Running Experiments
 
@@ -76,7 +104,7 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Run experiments from the repository root:
+After placing `YelpChi.mat` in `data/raw/`, run experiments from the repository root:
 
 ```bash
 python -m src.data_loader
@@ -87,6 +115,7 @@ python -m src.graph_experiments
 python -m src.relation_ablation
 python -m src.robustness_experiment
 python -m src.leakage_aware_experiment
+python -m src.error_analysis
 ```
 
 ## Limitations
@@ -100,7 +129,7 @@ python -m src.leakage_aware_experiment
 
 ## Future Work
 
-Potential directions include temporal evaluation, stricter inductive settings, external dataset validation, graph neural networks, and detailed error analysis.
+Potential directions include temporal evaluation, stricter inductive settings, external dataset validation, graph neural networks, probability calibration, and further investigation of false-positive patterns.
 
 ## Technologies
 
