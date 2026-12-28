@@ -1,23 +1,113 @@
 # FraudLens
+### Graph-Enhanced Detection of Suspicious Online Reviews
 
-An independent research prototype for detecting potentially
-fraudulent online reviews and coordinated abusive behavior.
+FraudLens is an independent machine learning research project investigating whether graph-derived relationship features improve the detection of suspicious-review labels in the YelpChi benchmark dataset.
 
-## Research Objective
+## Research Question
 
-Can graph-based behavioral relationships improve the detection
-of coordinated fraudulent online reviews beyond text-based
-classification alone?
+Can graph-derived review relationship features improve suspicious-review detection beyond conventional feature-based machine learning?
 
-## Planned Components
+## Dataset
 
-- Review text analysis
-- Behavioral feature extraction
-- Graph-based relationship analysis
-- Machine learning model comparison
-- Explainable fraud-risk analysis
-- Streamlit dashboard
+- 45,954 review instances
+- 32 original numerical features
+- 6,677 positive labels (14.53%)
+- 39,277 negative labels (85.47%)
+- Three relationship networks: RUR, RTR, and RSR.
 
-## Status
+The dataset contains numerical features and graph relationships, but no raw review text. Labels are benchmark-provided suspicious-review labels, not independently verified real-world fraud.
 
-Early development — dataset validation and implementation pending.
+## Methodology
+
+### 1. Machine Learning Baselines
+
+- Logistic Regression
+- Random Forest
+- XGBoost
+
+### 2. Graph Feature Engineering
+
+For each of the three relationship networks, 36 graph-derived features are constructed:
+
+- Out-degree and log-transformed out-degree
+- In-degree and log-transformed in-degree
+- Mean original numerical features of connected neighbors
+
+This produces 108 graph-derived features. The combined representation contains 140 features: 32 original and 108 graph-derived.
+
+### 3. Experimental Design
+
+- Original, graph-only, and combined feature comparisons
+- Relation-wise ablation (RUR, RTR, RSR)
+- Five-seed robustness evaluation
+- Train-neighbor-only graph feature evaluation
+
+## Key Experimental Results
+
+Mean XGBoost performance across five stratified train-test splits in the train-neighbor-only evaluation:
+
+| Metric | Original Features | Combined Features |
+|---|---:|---:|
+| Precision | 0.5719 | 0.6353 |
+| Recall | 0.8363 | 0.8793 |
+| F1 | 0.6792 | 0.7376 |
+| ROC-AUC | 0.9393 | 0.9628 |
+| PR-AUC | 0.7910 | 0.8554 |
+
+Combined features achieved stronger mean performance across all reported metrics.
+
+## Evaluation Protocol
+
+Five stratified 80/20 splits are used with random seeds 21, 42, 63, 84, and 105.
+
+In the train-neighbor-only protocol, neighbor aggregation uses training nodes as the neighbor pool. Test nodes can use their observed connections to training nodes. The full relationship graph is assumed to be observed; therefore, this is not a strictly inductive evaluation.
+
+## Repository Structure
+
+- `src/` — Data loading, feature engineering, and experiments.
+- `reports/` — Experimental results in CSV format.
+- `data/` — Local dataset files (not tracked by Git).
+
+## Running Experiments
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Run experiments from the repository root:
+
+```bash
+python -m src.data_loader
+python -m src.eda
+python -m src.baseline
+python -m src.graph_features
+python -m src.graph_experiments
+python -m src.relation_ablation
+python -m src.robustness_experiment
+python -m src.leakage_aware_experiment
+```
+
+## Limitations
+
+- Evaluation uses one benchmark dataset.
+- Repeated random splits are not independent external validation.
+- Benchmark labels do not establish confirmed real-world fraud.
+- No raw review text classification is performed.
+- The current approach uses engineered graph features with conventional classifiers, not a graph neural network.
+- The train-neighbor-only protocol still assumes observed graph connectivity.
+
+## Future Work
+
+Potential directions include temporal evaluation, stricter inductive settings, external dataset validation, graph neural networks, and detailed error analysis.
+
+## Technologies
+
+Python, NumPy, Pandas, SciPy, Scikit-learn, XGBoost, NetworkX, Streamlit, and Plotly.
+
+## Author
+
+**Rubab Shahzadi**
+
+[GitHub Profile](https://github.com/RubabShahzadi)
