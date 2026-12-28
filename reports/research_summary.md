@@ -161,6 +161,27 @@ The train-neighbor-only experiment further examines the contribution of graph in
 
 These findings are encouraging but remain specific to the dataset and experimental protocols used.
 
+### 6.1 Error Analysis
+
+An error analysis was conducted using the Combined XGBoost model under the train-neighbor-only evaluation protocol across five stratified random splits.
+
+The model produced the following aggregate prediction counts across the five evaluations:
+
+| Prediction Type | Count |
+|---|---:|
+| True Negatives | 35,909 |
+| False Positives | 3,371 |
+| False Negatives | 806 |
+| True Positives | 5,869 |
+
+The model demonstrated relatively high recall, identifying a substantial proportion of benchmark-positive instances. However, false positives represented approximately 80.7% of all recorded errors across the five evaluations.
+
+This indicates a precision-recall trade-off: the model identifies many suspicious-review candidates but also incorrectly flags a considerable number of negative instances.
+
+These counts represent repeated test-set evaluations across overlapping random splits, not unique observations. Further investigation of threshold selection, calibration, and false-positive patterns could help improve the balance between precision and recall.
+
+The prediction-level results and confusion matrices are available in the `reports/` directory.
+
 ## 7. Limitations
 
 1. Experiments use only one benchmark dataset.
