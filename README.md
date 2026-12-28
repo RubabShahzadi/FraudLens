@@ -1,102 +1,240 @@
-# FraudLens
-### Graph-Enhanced Detection of Suspicious Online Reviews
+# FraudLens: Graph-Enhanced Detection of Suspicious Online Reviews
 
-FraudLens is an independent machine learning research project investigating whether graph-derived relationship features improve the detection of suspicious-review labels in the YelpChi benchmark dataset.
+**FraudLens** is an independent machine learning research project investigating whether graph-derived review relationship features can improve the detection of suspicious online reviews beyond conventional feature-based machine learning models.
 
-## Research Question
+<p align="center">
 
-Can graph-derived review relationship features improve suspicious-review detection beyond conventional feature-based machine learning?
+  **[Live Analytics Dashboard](https://fraudlens-analytics-rs.streamlit.app/)**
+  ·
+  **[GitHub Repository](https://github.com/RubabShahzadi/FraudLens)**
+
+</p>
+
+---
+
+## Research Overview
+
+Online review platforms can be affected by suspicious reviewing activities that undermine the reliability of user-generated feedback. Conventional machine learning models primarily rely on individual review features, potentially overlooking useful structural information encoded in relationships between reviews.
+
+FraudLens explores whether combining original review features with graph-derived structural and neighborhood information can improve suspicious-review classification.
+
+**Research Question**
+
+> Can graph-derived review relationship features improve the detection of suspicious online reviews beyond conventional feature-based machine learning models?
+
+## Key Findings
+
+Experiments on the YelpChi benchmark indicate that combining original numerical features with graph-derived features improves classification performance compared with the original feature representation.
+
+| Evaluation Metric | Original Features | Combined Features |
+|---|---:|---:|
+| Precision | 0.5719 | 0.6353 |
+| Recall | 0.8363 | 0.8793 |
+| F1-score | 0.6792 | 0.7376 |
+| ROC-AUC | 0.9393 | 0.9628 |
+| PR-AUC | 0.7910 | 0.8554 |
+
+*Values represent mean performance across five random seeds under the train-neighbor-only evaluation protocol.*
+
+**Key observations:**
+- Combined graph and original features improved mean F1-score by approximately 5.84 percentage points.
+- PR-AUC improved by approximately 6.44 percentage points.
+- The combined representation achieved the strongest overall performance among the evaluated feature configurations.
+- RUR-derived features provided the strongest individual relation-level improvement in the ablation experiments.
+- Graph-only features performed worse than the original feature representation, suggesting that graph information is most useful when combined with conventional review features.
 
 ## Dataset
 
-FraudLens uses the YelpChi benchmark dataset.
+FraudLens uses the **YelpChi benchmark dataset**, distributed through the DGL benchmark ecosystem.
 
-- 45,954 review instances
-- 32 original numerical features
-- 6,677 positive labels (14.53%)
-- 39,277 negative labels (85.47%)
-- Three relationship networks: RUR, RTR, and RSR
+| Dataset Characteristic | Value |
+|---|---:|
+| Review nodes | 45,954 |
+| Original numerical features | 32 |
+| Suspicious-review labels | 6,677 |
+| Non-suspicious-review labels | 39,277 |
+| Positive class proportion | 14.53% |
+| Relationship networks | 3 |
 
-The dataset contains numerical features and graph relationships, but no raw review text. Labels are benchmark-provided suspicious-review labels, not independently verified real-world fraud.
+The dataset contains three review relationship networks:
 
-**Data source:** [YelpChi dataset mirror](https://huggingface.co/datasets/Angelovevil/FraudYelp)
+- RUR
+- RTR
+- RSR
 
-The dataset is not included in this repository. Place the extracted `YelpChi.mat` file in `data/raw/`.
+The benchmark provides pre-existing suspicious-review labels. These labels are used as classification targets and should not be interpreted as independently verified real-world fraud cases.
+
+**Dataset limitation:** Raw review text is not used in this project. The experiments focus on numerical review features and graph relationships.
 
 ## Methodology
 
-### 1. Machine Learning Baselines
+### 1. Original Feature Representation
+
+The original dataset provides 32 numerical features describing individual reviews.
+
+### 2. Graph Feature Engineering
+
+Three relationship networks are used to extract structural and neighborhood information.
+
+For each network, 36 graph-derived features are calculated:
+
+- Out-degree
+- Log-transformed out-degree
+- In-degree
+- Log-transformed in-degree
+- Mean aggregation of 32 original numerical features across neighboring nodes
+
+This produces:
+
+| Feature Representation | Number of Features |
+|---|---:|
+| Original features | 32 |
+| RUR-derived features | 36 |
+| RTR-derived features | 36 |
+| RSR-derived features | 36 |
+| All graph-derived features | 108 |
+| Combined representation | 140 |
+
+The graph-derived features are handcrafted structural and neighborhood aggregation features. This implementation does not use a Graph Neural Network (GNN).
+
+### 3. Machine Learning Models
+
+The project evaluates three conventional machine learning classifiers:
 
 - Logistic Regression
 - Random Forest
 - XGBoost
 
-### 2. Graph Feature Engineering
+Experiments compare original features, graph-only features, individual relation-based feature groups, and combined representations.
 
-For each of the three relationship networks, 36 graph-derived features are constructed:
+### 4. Experimental Evaluation
 
-- Out-degree and log-transformed out-degree
-- In-degree and log-transformed in-degree
-- Mean original numerical features of connected neighbors
+The evaluation includes:
 
-This produces 108 graph-derived features. The combined representation contains 140 features: 32 original and 108 graph-derived.
-
-### 3. Experimental Design
-
-- Original, graph-only, and combined feature comparisons
-- Relation-wise ablation (RUR, RTR, RSR)
+- Baseline model comparison
+- Original versus graph-only versus combined feature analysis
+- Relation-wise ablation experiments
 - Five-seed robustness evaluation
-- Train-neighbor-only graph feature evaluation
-- Prediction-level error analysis
+- Train-neighbor-only evaluation
+- Confusion matrix and error analysis
 
-## Key Experimental Results
+A fixed classification threshold of 0.5 is used throughout the reported experiments.
 
-Mean XGBoost performance across five stratified train-test splits in the train-neighbor-only evaluation:
+### 5. Train-Neighbor-Only Evaluation
 
-| Metric | Original Features | Combined Features |
-|---|---:|---:|
-| Precision | 0.5719 | 0.6353 |
-| Recall | 0.8363 | 0.8793 |
-| F1 | 0.6792 | 0.7376 |
-| ROC-AUC | 0.9393 | 0.9628 |
-| PR-AUC | 0.7910 | 0.8554 |
+An additional evaluation protocol restricts graph feature aggregation for training nodes to training-node neighbors. Test nodes may use observed connections to training nodes when constructing their graph-derived features.
 
-Combined features achieved stronger mean performance across all reported metrics.
+This is a train-neighbor-only, transductive-style evaluation setting rather than a fully inductive evaluation. It assumes the relevant graph connectivity is observable.
 
 ## Error Analysis
 
-Prediction-level error analysis was conducted for the Combined XGBoost model across the same five train-neighbor-only splits.
+The project also examines false positives and false negatives under the train-neighbor-only evaluation.
 
-| Prediction Type | Total Count |
+Aggregated across five overlapping test splits:
+
+| Error Analysis | Count |
 |---|---:|
 | True Negatives | 35,909 |
 | False Positives | 3,371 |
 | False Negatives | 806 |
 | True Positives | 5,869 |
 
-False positives accounted for approximately 80.7% of recorded errors, indicating that improving precision while retaining recall is an important direction for further investigation.
+The model demonstrates relatively high recall, but false positives remain an important limitation.
 
-These are aggregated predictions across five overlapping test splits, not unique observations.
+These counts represent predictions across five overlapping test splits, not unique observations. Therefore, they should not be interpreted as counts of distinct misclassified reviews.
 
-Detailed predictions, per-seed summaries, and confusion matrices are available in the `reports/` directory.
+## Interactive Analytics Dashboard
 
-## Evaluation Protocol
+Explore the experimental results through the deployed Streamlit application:
 
-Five stratified 80/20 splits are used with random seeds 21, 42, 63, 84, and 105.
+**[Launch FraudLens Dashboard](https://fraudlens-analytics-rs.streamlit.app/)**
 
-In the train-neighbor-only protocol, neighbor aggregation uses training nodes as the neighbor pool. Test nodes can use their observed connections to training nodes. The full relationship graph is assumed to be observed; therefore, this is not a strictly inductive evaluation.
+The dashboard provides:
 
-The classification threshold is fixed at 0.5. No test-set threshold optimization is performed.
+- Research overview and dataset statistics
+- Dataset exploration
+- Model performance comparisons
+- Graph feature analysis
+- Error analysis
+- Research findings and experimental summaries
 
 ## Repository Structure
 
-- `src/` — Data loading, feature engineering, and experiment scripts.
-- `reports/` — Experimental results, error-analysis outputs, and research summary.
-- `data/` — Local dataset files (not tracked by Git).
+```text
+FraudLens/
+│
+├── app/
+│   └── dashboard.py
+│
+├── data/
+│
+├── reports/
+│   ├── baseline_results.csv
+│   ├── feature_statistics.csv
+│   ├── graph_experiment_results.csv
+│   ├── relation_ablation_results.csv
+│   ├── robustness_seed_results.csv
+│   ├── robustness_summary.csv
+│   ├── leakage_aware_seed_results.csv
+│   ├── leakage_aware_summary.csv
+│   ├── error_analysis_predictions.csv
+│   ├── error_analysis_summary.csv
+│   ├── error_analysis_confusion_matrices.csv
+│   └── research_summary.md
+│
+├── src/
+│   ├── baseline.py
+│   ├── data_loader.py
+│   ├── eda.py
+│   ├── error_analysis.py
+│   ├── graph_experiments.py
+│   ├── graph_features.py
+│   ├── leakage_aware_experiment.py
+│   ├── relation_ablation.py
+│   ├── robustness_experiment.py
+│   │
+│   ├── features/
+│   ├── models/
+│   └── visualization/
+│
+├── requirements.txt
+└── README.md
+```
 
-For a detailed account of the methodology, experiments, findings, and limitations, see [`reports/research_summary.md`](reports/research_summary.md).
+## Getting Started
 
-## Running Experiments
+### Requirements
+
+- Python 3.10+
+- pip
+- Git
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/RubabShahzadi/FraudLens.git
+cd FraudLens
+```
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+On Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+On macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
 
 Install dependencies:
 
@@ -104,13 +242,19 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-After placing `YelpChi.mat` in `data/raw/`, run experiments from the repository root:
+### Run the Analytics Dashboard
 
 ```bash
-python -m src.data_loader
+streamlit run app/dashboard.py
+```
+
+### Run Experiments
+
+The following commands execute the corresponding project experiments:
+
+```bash
 python -m src.eda
 python -m src.baseline
-python -m src.graph_features
 python -m src.graph_experiments
 python -m src.relation_ablation
 python -m src.robustness_experiment
@@ -118,25 +262,47 @@ python -m src.leakage_aware_experiment
 python -m src.error_analysis
 ```
 
-## Limitations
-
-- Evaluation uses one benchmark dataset.
-- Repeated random splits are not independent external validation.
-- Benchmark labels do not establish confirmed real-world fraud.
-- No raw review text classification is performed.
-- The current approach uses engineered graph features with conventional classifiers, not a graph neural network.
-- The train-neighbor-only protocol still assumes observed graph connectivity.
-
-## Future Work
-
-Potential directions include temporal evaluation, stricter inductive settings, external dataset validation, graph neural networks, probability calibration, and further investigation of false-positive patterns.
+The dataset must be downloaded and placed in the expected location under `data/` before running the experiments.
 
 ## Technologies
 
-Python, NumPy, Pandas, SciPy, Scikit-learn, XGBoost, NetworkX, Streamlit, and Plotly.
+- **Programming:** Python
+- **Data Processing:** Pandas, NumPy
+- **Machine Learning:** Scikit-learn, XGBoost
+- **Graph Analysis:** NetworkX
+- **Visualization:** Plotly, Matplotlib, Seaborn
+- **Dashboard:** Streamlit
+
+## Limitations and Future Work
+
+Although the experimental findings are promising, several limitations remain:
+
+- Evaluation is conducted on a single benchmark dataset.
+- Dataset-provided labels are not independently verified real-world fraud labels.
+- Raw review text and linguistic information are not incorporated.
+- The current approach uses handcrafted graph-derived features rather than learned graph representations.
+- The train-neighbor-only protocol is not a fully inductive evaluation.
+- Further validation across independent datasets and alternative graph-learning approaches is needed.
+- False-positive reduction and threshold calibration warrant additional investigation.
+
+Future work may explore graph neural networks, temporal relationship modeling, cross-dataset validation, and more comprehensive evaluation of generalization.
+
+## Research Summary
+
+For detailed experimental results, methodology, and analysis, see:
+
+[`reports/research_summary.md`](reports/research_summary.md)
 
 ## Author
 
 **Rubab Shahzadi**
 
-[GitHub Profile](https://github.com/RubabShahzadi)
+Software Developer · AI Engineer · Computer Science Educator
+
+- GitHub: [@RubabShahzadi](https://github.com/RubabShahzadi)
+- Project: [FraudLens](https://github.com/RubabShahzadi/FraudLens)
+- Live Dashboard: [fraudlens-analytics-rs.streamlit.app](https://fraudlens-analytics-rs.streamlit.app/)
+
+---
+
+*FraudLens is an independent machine learning research project developed for experimental investigation of graph-enhanced suspicious online review detection. It is a research prototype, not a production fraud verification system.*
